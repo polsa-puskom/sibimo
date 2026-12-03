@@ -1,0 +1,6 @@
+.env
+.env.*
+!.env.example
+.git
+storage
+bootstrap/cache/config.php

@@ -1,0 +1,59 @@
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    env_file:
+      - .env
+    environment:
+      WA_NOTIFICATIONS_ENABLED: "false"
+    volumes:
+      - app_storage:/var/www/storage
+      - ./storage/app:/var/www/storage/app
+    networks:
+      - laravel
+    depends_on:
+      - mysql
+
+  mysql:
+    image: mysql:8.0
+    container_name: mysql_sibimo
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      MYSQL_DATABASE: ${DB_DATABASE:-sibimo_db}
+      MYSQL_USER: ${DB_USERNAME:-sibimo_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - db_data:/var/lib/mysql
+    ports:
+      - "3307:3306"
+    networks:
+      - laravel
+
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "8081:80"   # hanya butuh ini, tidak perlu 443
+    volumes:
+      - .:/var/www
+      - app_storage:/var/www/storage
+      - ./storage/app:/var/www/storage/app
+      - ./nginx/conf.d:/etc/nginx/conf.d
+      - ./nginx/ssl:/etc/nginx/ssl
+    depends_on:
+      - app
+    networks:
+      - laravel
+
+volumes:
+  db_data:
+  app_storage:
+
+networks:
+  laravel:
+    driver: bridge
